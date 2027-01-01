@@ -26,6 +26,13 @@ void main() { vec3 e = vP - cameraPosition; float d = length(e), t = uTime; vec3
 export const glow = n => { const g = new T.BufferGeometry(), a = new T.BufferAttribute(new Float32Array(n * 4), 4); a.setUsage(T.DynamicDrawUsage); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('at', a); g.setDrawRange(0, 0); const m = mat({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'in vec4 at; uniform float uWat; out float vK; void main() { vec4 v = viewMatrix * vec4(at.xyz, 1.); gl_Position = projectionMatrix * v; float d = -v.z, w = uWat - at.y; gl_PointSize = min(420., 760. * projectionMatrix[1][1] / max(.4, d)); vK = at.w * smoothstep(.3, 1.4, d) * (w > 0. ? exp(-w * (cameraPosition.y < uWat ? 0. : .9) - d * .045) : 1.); }', fragmentShader: 'precision highp float; in float vK; out vec4 o; void main() { float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard; float k = pow(1. - r, 2.4) * vK; o = vec4(vec3(1., .74, .38) * k, 1.); }' }); const q = new T.Points(g, m); q.frustumCulled = false; q.renderOrder = 9; q.set = (i, p, k) => { a.setXYZW(i, p.x, p.y, p.z, k); }; q.count = c => { g.setDrawRange(0, c); a.needsUpdate = true; q.visible = c > 0; }; return q; };
 export const PIXEL = /* glsl */`vec2 crisp(vec2 uv, vec2 n) { vec2 p = uv * n, s = floor(p + .5), d = max(fwidth(p), 1e-5); return (s + clamp((p - s) / d, -.5, .5)) / n; }`;
 export const mat = (o) => new T.ShaderMaterial({ glslVersion: T.GLSL3, toneMapped: false, ...o, uniforms: { ...U, ...(o.uniforms || {}) } });
+// fur patterns: 1 tiger, 2 leopard, 3 half half, 4 bones, 5 stars. p: where on the body, b: which bone
+const FUR = /* glsl */`flat in float vB; in vec3 vM; vec3 fur(vec3 c, vec3 t, float m, float k, out float gl) { gl = 0.; vec3 p = vM; vec3 a = t * mix(vec3(1.), c, m); if (k < .5) return a; float gr = dot(t, vec3(.33)) * 1.5;
+  if (k < 1.5) { float s = sin(p.y * 70. + sin(p.x * 21. + p.z * 13.) * 1.7 + sin(p.z * 25. + p.y * 9.) * 1.2); return a * mix(1., mix(.13, 1.15, smoothstep(-.32, -.02, s)), m); }
+  if (k < 2.5) { vec3 q = p * 17., i = floor(q), f = q - i; vec3 o = .5 + .16 * (vec3(hash(i.xy + i.z * 7.1), hash(i.yz + i.x * 5.3), hash(i.zx + i.y * 3.7)) * 2. - 1.); float d = length(f - o), r = .26 + .10 * hash(i.xz * 1.7 + i.y); return a * mix(1., d < r * .52 ? .62 : d < r ? .13 : 1.1, m); }
+  if (k < 3.5) { float e = p.x + .016 * (abs(fract(p.y * 17.) - .5) * 4. - 1.); vec3 o = c.brg; if (max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b) < .18) o = c * .12; return t * mix(vec3(1.), e < 0. ? c : o, m); }
+  if (k < 4.5) { float w = 0., x = abs(p.x); if (vB > 1.5) { float e = .0; e += exp(-pow((p.y + .505) / .030, 2.)) + exp(-pow((p.y + .215) / .030, 2.)) + exp(-pow((p.y + .775) / .024, 2.)); w = step(min(abs(x - .175), abs(p.z - .02)), .0155 + .017 * min(1., e)) * step(abs(fract((p.y + .505) * 3.333 + .5) - .5), .985); } else if (vB < .5) { float y = p.y; w = max(step(x, .017) * step(.16, fract(y * 31.)) * step(-.60, y), step(x, .165 - .10 * smoothstep(-.34, -.44, y)) * step(-.44, y) * step(y, -.13) * step(.50, fract((y - x * x * 2.2) * 19.))); w = max(w, step(length(vec2(x * .8, y + .535)), .085) * step(.030, length(vec2(x - .048, y + .53)))); } vec3 bo = mix(vec3(.95, .92, .80), c * 1.1, .28) * gr; gl = w * .055 * step(vB, 7.5); return vB > .5 && vB < 1.5 || vB > 7.5 ? mix(t, t * vec3(.05), m) : mix(mix(t * .09, t * vec3(.05), m), bo, w * (vB < .5 ? step(.1, max(m, step(p.y, -.235) + step(.06, x) + step(0., p.z))) : m)); }
+  vec3 n = vec3(.022, .010, .045) + c * (.10 + .26 * pow(.5 + .5 * sin(p.y * 15. + sin(p.x * 19. + uTime * .35) * 1.3 + p.z * 11.), 3.)); vec3 q = p * 36., i = floor(q); float h = hash(i.xy * 1.3 + i.z * 9.7), s = 0.; if (h > .80) { float d = length(q - i - .5); s = smoothstep(.34, .10, d) * (.55 + .45 * sin(uTime * (1.5 + h * 6.) + h * 90.)); } gl = s * .75 * m; return mix(t, n * gr * 1.3 + s * vec3(.9, .95, 1.), m); }`;
 // ---- things with bones, many at once: one drawing for all of them
 export const pic = (img, o = {}) => { const t = new T.Texture(img); t.colorSpace = o.lin ? T.NoColorSpace : T.SRGBColorSpace; t.magFilter = o.near ? T.NearestFilter : T.LinearFilter; t.minFilter = o.mip === false ? T.LinearFilter : T.LinearMipmapLinearFilter; t.generateMipmaps = o.mip !== false; t.flipY = !!o.flip; t.anisotropy = o.mip === false ? 1 : 4; t.needsUpdate = true; return t; };
 export class Crew {
@@ -34,10 +41,26 @@ export class Crew {
     this.data = new Float32Array(nb * 3 * 4 * max); const t = this.tex = new T.DataTexture(this.data, nb * 3, max, T.RGBAFormat, T.FloatType); t.needsUpdate = true; const I = (n, k) => { const a = new T.InstancedBufferAttribute(new Float32Array(max * k), k); a.setUsage(T.DynamicDrawUsage); G.setAttribute(n, a); return a; }; this.col = I('iCol', 3); this.up = I('iUp', 3); this.fx = I('iFx', 4);
     this.mat = mat({ side: o.side ?? T.FrontSide, defines: { NB: nb, ...(o.def || {}) }, uniforms: { tB: { value: t }, tC: { value: tex }, uTS: { value: new T.Vector2(...(o.ts || [128, 128])) } }, vertexShader: /* glsl */`
 in vec4 bi, bw; in vec3 iCol, iUp; in vec4 iFx; uniform highp sampler2D tB; out vec3 vP, vN, vU, vT; out vec2 vUv; out vec4 vF; flat out vec3 vL;
+#ifdef FUR
+flat out float vB; out vec3 vM;
+#endif
 mat4 bone(float b) { int x = int(b + .5) * 3; vec4 a = texelFetch(tB, ivec2(x, gl_InstanceID), 0), c = texelFetch(tB, ivec2(x + 1, gl_InstanceID), 0), d = texelFetch(tB, ivec2(x + 2, gl_InstanceID), 0); return mat4(a.x, c.x, d.x, 0., a.y, c.y, d.y, 0., a.z, c.z, d.z, 0., a.w, c.w, d.w, 1.); }
-void main() { mat4 m = bone(bi.x) * bw.x; if (bw.y > 0.) m += bone(bi.y) * bw.y; if (bw.z > 0.) m += bone(bi.z) * bw.z; if (bw.w > 0.) m += bone(bi.w) * bw.w; vec4 p = m * vec4(position, 1.); vP = p.xyz; vN = normalize(mat3(m) * normal); vUv = uv; vT = iCol; vL = iUp; vF = iFx; gl_Position = projectionMatrix * viewMatrix * p; }`, fragmentShader: /* glsl */`precision highp float; ${LIGHT} ${PIXEL}
+void main() { mat4 m = bone(bi.x) * bw.x; if (bw.y > 0.) m += bone(bi.y) * bw.y; if (bw.z > 0.) m += bone(bi.z) * bw.z; if (bw.w > 0.) m += bone(bi.w) * bw.w; vec4 p = m * vec4(position, 1.); vP = p.xyz; vN = normalize(mat3(m) * normal); vUv = uv; vT = iCol; vL = iUp; vF = iFx;
+#ifdef FUR
+  vB = bi.x; vM = position;
+#endif
+  gl_Position = projectionMatrix * viewMatrix * p; }`, fragmentShader: /* glsl */`precision highp float; ${LIGHT} ${PIXEL}
+#ifdef FUR
+${FUR}
+#endif
 uniform sampler2D tC; uniform vec2 uTS; in vec3 vP, vN, vU, vT; in vec2 vUv; in vec4 vF; flat in vec3 vL; out vec4 o;
-void main() { vec4 t = textureGrad(tC, crisp(vUv, uTS), dFdx(vUv), dFdy(vUv)); if (vF.w > 0. && hash(floor(vUv * uTS)) < vF.w) discard; vec3 n = normalize(vN); float g = t.a < .45 ? 1. : 0.; vec3 a = t.rgb * mix(vec3(1.), vT, clamp((1. - t.a) * 3.4, 0., 1.) * (1. - g)); vec3 l = vL * (.55 + .45 * n.y) + uAmb + lamps(vP, n); vec3 c = mix(a * l, t.rgb * vF.x, g); c += vec3(vF.y) * a; o = vec4(finish(c, vP), 1.); }`.replace(', vU', '') });
+void main() { vec4 t = textureGrad(tC, crisp(vUv, uTS), dFdx(vUv), dFdy(vUv)); if (vF.w > 0. && hash(floor(vUv * uTS)) < vF.w) discard; vec3 n = normalize(vN); float g = t.a < .45 ? 1. : 0.; float mk = clamp((1. - t.a) * 3.4, 0., 1.) * (1. - g), gl = 0.;
+#ifdef FUR
+  vec3 a = fur(vT, t.rgb, mk, floor(vF.z + .5), gl);
+#else
+  vec3 a = t.rgb * mix(vec3(1.), vT, mk);
+#endif
+  vec3 l = vL * (.55 + .45 * n.y) + uAmb + lamps(vP, n); vec3 c = mix(a * l, t.rgb * vF.x, g); c += vec3(vF.y) * a + gl * a; o = vec4(finish(c, vP), 1.); }`.replace(', vU', '') });
     this.mat.vertexShader = this.mat.vertexShader.replace('vN, vU, vT', 'vN, vT'); this.mesh = new T.Mesh(G, this.mat); this.mesh.frustumCulled = false; G.instanceCount = 0;
   }
   count(n) { this.n = n; this.geo.instanceCount = n; this.mesh.visible = n > 0; }
