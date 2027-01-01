@@ -1,4 +1,5 @@
 // The solid world: a pile of triangles in a box tree. Rays, moving balls, pushing balls out.
+const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 export const hit = { t: 0, tri: -1, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, soup: null };
 const cp = [0, 0, 0], ST = new Int32Array(128);
 // nearest point on a triangle to p (Ericson) -> cp
@@ -25,7 +26,7 @@ export class Soup {
       const m = (s + e) >> 1, sub = Array.from(id.subarray(s, e)).sort((p, q) => C[p * 3 + ax] - C[q * 3 + ax]); id.set(sub, s); K[me * 2 + 1] = 0; build(s, m); K[me * 2] = K.length / 2; build(m, e);
     }; if (n) build(0, n); this.B = new Float32Array(B); this.K = new Int32Array(K); this.id = id; this.on = true;
     const Q = this.P = new Float32Array(n * 9); for (let k = 0; k < n; k++) Q.set(P.subarray(id[k] * 9, id[k] * 9 + 9), k * 9); // triangles in tree order
-    const N = this.N = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const o = k * 9, ux = Q[o + 3] - Q[o], uy = Q[o + 4] - Q[o + 1], uz = Q[o + 5] - Q[o + 2], vx = Q[o + 6] - Q[o], vy = Q[o + 7] - Q[o + 1], vz = Q[o + 8] - Q[o + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.hypot(x, y, z) || 1; N[k * 3] = x / l; N[k * 3 + 1] = y / l; N[k * 3 + 2] = z / l; }
+    const N = this.N = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const o = k * 9, ux = Q[o + 3] - Q[o], uy = Q[o + 4] - Q[o + 1], uz = Q[o + 5] - Q[o + 2], vx = Q[o + 6] - Q[o], vy = Q[o + 7] - Q[o + 1], vz = Q[o + 8] - Q[o + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = hyp(x, y, z) || 1; N[k * 3] = x / l; N[k * 3 + 1] = y / l; N[k * 3 + 2] = z / l; }
   }
   ray(ox, oy, oz, dx, dy, dz, max) { // d has length 1. Sets hit when something is nearer than max
     if (!this.on || !this.n) return false; const { B, K, P } = this, ix = 1 / dx, iy = 1 / dy, iz = 1 / dz; let sp = 0, best = max, tri = -1; ST[sp++] = 0;
@@ -44,9 +45,9 @@ export class Soup {
     while (sp) {
       const i = ST[--sp], o = i * 6; if (B[o] > x1 || B[o + 3] < x0 || B[o + 1] > y1 || B[o + 4] < y0 || B[o + 2] > z1 || B[o + 5] < z0) continue; const c = K[i * 2 + 1]; if (!c) { ST[sp++] = K[i * 2]; ST[sp++] = i + 1; continue; }
       for (let k = K[i * 2], e = k + c; k < e; k++) {
-        const q = k * 9; near(P, q, ox, oy, oz); let wx = ox - cp[0], wy = oy - cp[1], wz = oz - cp[2], d0 = Math.hypot(wx, wy, wz); if (d0 < r) continue; if (d0 > best + r) continue;
+        const q = k * 9; near(P, q, ox, oy, oz); let wx = ox - cp[0], wy = oy - cp[1], wz = oz - cp[2], d0 = hyp(wx, wy, wz); if (d0 < r) continue; if (d0 > best + r) continue;
         let nx = N[k * 3], ny = N[k * 3 + 1], nz = N[k * 3 + 2], s = (ox - P[q]) * nx + (oy - P[q + 1]) * ny + (oz - P[q + 2]) * nz; if (s < 0) { nx = -nx; ny = -ny; nz = -nz; s = -s; } const dn = dx * nx + dy * ny + dz * nz; let done = false;
-        if (dn < -1e-7 && s >= r) { const t = (s - r) / -dn; if (t > best) continue; const cx = ox + dx * t, cy = oy + dy * t, cz = oz + dz * t; near(P, q, cx, cy, cz); const m = Math.hypot(cx - cp[0], cy - cp[1], cz - cp[2]); if (m <= r + 1e-5) { best = t; got = true; hit.t = t; hit.tri = k; hit.x = cp[0]; hit.y = cp[1]; hit.z = cp[2]; hit.nx = nx; hit.ny = ny; hit.nz = nz; hit.soup = this; done = true; } }
+        if (dn < -1e-7 && s >= r) { const t = (s - r) / -dn; if (t > best) continue; const cx = ox + dx * t, cy = oy + dy * t, cz = oz + dz * t; near(P, q, cx, cy, cz); const m = hyp(cx - cp[0], cy - cp[1], cz - cp[2]); if (m <= r + 1e-5) { best = t; got = true; hit.t = t; hit.tri = k; hit.x = cp[0]; hit.y = cp[1]; hit.z = cp[2]; hit.nx = nx; hit.ny = ny; hit.nz = nz; hit.soup = this; done = true; } }
         if (done) continue;
         for (let j = 0; j < 3; j++) { // edges and corners
           const a = q + j * 3, b = q + ((j + 1) % 3) * 3, ax = P[a], ay = P[a + 1], az = P[a + 2], ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, L2 = ux * ux + uy * uy + uz * uz; if (L2 < 1e-12) continue; const mx = ox - ax, my = oy - ay, mz = oz - az, du = dx * ux + dy * uy + dz * uz, mu = mx * ux + my * uy + mz * uz, A = L2 - du * du, Bq = L2 * (mx * dx + my * dy + mz * dz) - mu * du, Cq = L2 * (mx * mx + my * my + mz * mz - r * r) - mu * mu; let t = -1, w = 0;
@@ -61,7 +62,7 @@ export class Soup {
     if (!this.on || !this.n) return; const { B, K, P } = this; let sp = 0; ST[sp++] = 0;
     while (sp) {
       const i = ST[--sp], o = i * 6; if (B[o] > x + r || B[o + 3] < x - r || B[o + 1] > y + r || B[o + 4] < y - r || B[o + 2] > z + r || B[o + 5] < z - r) continue; const c = K[i * 2 + 1]; if (!c) { ST[sp++] = K[i * 2]; ST[sp++] = i + 1; continue; }
-      for (let k = K[i * 2], e = k + c; k < e; k++) { near(P, k * 9, x, y, z); const wx = x - cp[0], wy = y - cp[1], wz = z - cp[2], d = Math.hypot(wx, wy, wz); if (d < r && d > 1e-6) f(wx / d, wy / d, wz / d, r - d, k, this); }
+      for (let k = K[i * 2], e = k + c; k < e; k++) { near(P, k * 9, x, y, z); const wx = x - cp[0], wy = y - cp[1], wz = z - cp[2], d = hyp(wx, wy, wz); if (d < r && d > 1e-6) f(wx / d, wy / d, wz / d, r - d, k, this); }
     }
   }
 }
@@ -70,9 +71,9 @@ export class Solid {
   constructor() { this.L = []; }
   add(s) { this.L.push(s); return s; }
   ray(ox, oy, oz, dx, dy, dz, max) { let g = false; for (const s of this.L) if (s.ray(ox, oy, oz, dx, dy, dz, max)) { max = hit.t; g = true; } return g; }
-  cast(ox, oy, oz, vx, vy, vz, max) { const l = Math.hypot(vx, vy, vz); return l < 1e-9 ? false : this.ray(ox, oy, oz, vx / l, vy / l, vz / l, max ?? l); }
-  sweep(ox, oy, oz, vx, vy, vz, len, r) { const l = Math.hypot(vx, vy, vz); if (l < 1e-9) return false; len ??= l; let g = false; for (const s of this.L) if (s.sweep(ox, oy, oz, vx / l, vy / l, vz / l, len, r)) { len = hit.t; g = true; } return g; }
+  cast(ox, oy, oz, vx, vy, vz, max) { const l = hyp(vx, vy, vz); return l < 1e-9 ? false : this.ray(ox, oy, oz, vx / l, vy / l, vz / l, max ?? l); }
+  sweep(ox, oy, oz, vx, vy, vz, len, r) { const l = hyp(vx, vy, vz); if (l < 1e-9) return false; len ??= l; let g = false; for (const s of this.L) if (s.sweep(ox, oy, oz, vx / l, vy / l, vz / l, len, r)) { len = hit.t; g = true; } return g; }
   touch(x, y, z, r, f) { for (const s of this.L) s.touch(x, y, z, r, f); }
-  see(ax, ay, az, bx, by, bz) { const x = bx - ax, y = by - ay, z = bz - az, l = Math.hypot(x, y, z); return l < 1e-4 || !this.ray(ax, ay, az, x / l, y / l, z / l, l - 1e-3); }
+  see(ax, ay, az, bx, by, bz) { const x = bx - ax, y = by - ay, z = bz - az, l = hyp(x, y, z); return l < 1e-4 || !this.ray(ax, ay, az, x / l, y / l, z / l, l - 1e-3); }
 }
 export function boxSoup(c, d, info = 1) { const [x, y, z] = c, [a, b, e] = d.map(v => v / 2), v = [[-a, -b, -e], [a, -b, -e], [a, b, -e], [-a, b, -e], [-a, -b, e], [a, -b, e], [a, b, e], [-a, b, e]], f = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 7, 6], [3, 6, 2], [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]], P = []; for (const t of f) for (const i of t) P.push(v[i][0] + x, v[i][1] + y, v[i][2] + z); return new Soup(new Float32Array(P), new Uint8Array(12).fill(info)); }

@@ -1,10 +1,10 @@
 // How everything is lit: baked emergency lamps + baked main lamps (when the power is back) + head lamps + fog
 import * as T from './three.module.js';
 export const NZ = 18, NL = 4;
-export const U = { uPow: { value: new Float32Array(NZ) }, uEm: { value: new Float32Array(NZ).fill(1) }, uLP: { value: Array.from({ length: NL }, () => new T.Vector3(0, -99, 0)) }, uLD: { value: Array.from({ length: NL }, () => new T.Vector3(0, 0, -1)) }, uLC: { value: Array.from({ length: NL }, () => new T.Vector3()) }, uTime: { value: 0 }, uFog: { value: .0042 }, uAmb: { value: new T.Vector3(.010, .012, .016) }, uExp: { value: 1.55 }, uRed: { value: 0 }, uFogC: { value: new T.Vector3(0, 0, 0) } };
+export const U = { uPow: { value: new Float32Array(NZ) }, uEm: { value: new Float32Array(NZ).fill(1) }, uLP: { value: Array.from({ length: NL }, () => new T.Vector3(0, -99, 0)) }, uLD: { value: Array.from({ length: NL }, () => new T.Vector3(0, 0, -1)) }, uLC: { value: Array.from({ length: NL }, () => new T.Vector3()) }, uLN: { value: NL }, uTime: { value: 0 }, uFog: { value: .0042 }, uAmb: { value: new T.Vector3(.010, .012, .016) }, uExp: { value: 1.55 }, uRed: { value: 0 }, uFogC: { value: new T.Vector3(0, 0, 0) } };
 export const LIGHT = /* glsl */`
-uniform vec3 uLP[${NL}], uLD[${NL}], uLC[${NL}]; uniform vec3 uAmb; uniform vec3 uFogC; uniform float uTime, uFog, uExp, uRed;
-vec3 lamps(vec3 p, vec3 n) { vec3 s = vec3(0.); for (int i = 0; i < ${NL}; i++) { vec3 d = p - uLP[i]; float l2 = dot(d, d); if (l2 > 700.) continue; float l = sqrt(l2) + 1e-4; d /= l; float c = dot(d, uLD[i]); float a = smoothstep(.70, .985, c); a = a * a * .92 + .10 * smoothstep(.2, .9, c); s += uLC[i] * a * (max(0., -dot(d, n)) * .85 + .15) / (1. + l2 * .055); } return s; }
+uniform vec3 uLP[${NL}], uLD[${NL}], uLC[${NL}]; uniform int uLN; uniform vec3 uAmb; uniform vec3 uFogC; uniform float uTime, uFog, uExp, uRed;
+vec3 lamps(vec3 p, vec3 n) { vec3 s = vec3(0.); for (int i = 0; i < uLN; i++) { vec3 d = p - uLP[i]; float l2 = dot(d, d); if (l2 > 700.) continue; float l = sqrt(l2) + 1e-4; d /= l; float c = dot(d, uLD[i]); float a = smoothstep(.70, .985, c); a = a * a * .92 + .10 * smoothstep(.2, .9, c); s += uLC[i] * a * (max(0., -dot(d, n)) * .85 + .15) / (1. + l2 * .055); } return s; }
 float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec3 finish(vec3 c, vec3 p) { vec3 e = p - cameraPosition; c = mix(uFogC, c, exp(-dot(e, e) * uFog)); c = mix(c, vec3(dot(c, vec3(.5, .4, .1)) * 1.6, 0., 0.), uRed); c = 1. - exp(-c * uExp); c = pow(c, vec3(.4545)); return c + (hash(gl_FragCoord.xy + fract(uTime) * 61.) - .5) / 160.; }
 `;

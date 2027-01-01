@@ -18,7 +18,7 @@ export { aim };
 const bq = Q(), bp = V(), sh = V(), hp = V(), hq = Q(), po = V(), fw = V(), hh = V();
 // ape: head {p,q}, hands [{p,q},{p,q}] in the world; yaw of the body; k size
 export function poseApe(c, i, head, hands, yaw, k = 1, lean = 0) {
-  const [B, Hd, uL, fL, hL, uR, fR, hR] = [0, 1, 2, 3, 4, 5, 6, 7], R = c.R; setBone(c, i, Hd, hp.set(R[Hd][0], R[Hd][1], R[Hd][2]).multiplyScalar(k).applyQuaternion(head.q).add(head.p), head.q, new3(k, k, k)); // eyes at head.p
+  const B = 0, Hd = 1, uL = 2, fL = 3, hL = 4, uR = 5, fR = 6, hR = 7, R = c.R; setBone(c, i, Hd, hp.set(R[Hd][0], R[Hd][1], R[Hd][2]).multiplyScalar(k).applyQuaternion(head.q).add(head.p), head.q, new3(k, k, k)); // eyes at head.p
   bq.setFromAxisAngle(UP, yaw); q3.setFromAxisAngle(X.set(1, 0, 0), lean); bq.multiply(q3); const neck = hh.set(0, -.10 * k, .02 * k).applyQuaternion(head.q).add(head.p); bp.set(R[B][0], R[B][1] + .10, R[B][2] - .02).multiplyScalar(k).applyQuaternion(bq).add(neck); setBone(c, i, B, bp, bq, new3(k, k, k));
   for (let s = 0; s < 2; s++) { const u = s ? uR : uL, f = s ? fR : fL, h = s ? hR : hL, r = R[u]; sh.set(r[0] - R[B][0], r[1] - R[B][1], r[2] - R[B][2]).multiplyScalar(k).applyQuaternion(bq).add(bp); po.set(s ? .7 : -.7, -.25, .9).applyQuaternion(bq); hq.copy(hands[s].q); limb(c, i, u, f, sh, hands[s].p, .30, .30, po, 1, k); setBone(c, i, h, hands[s].p, hq, new3(k, k, k));
     if (c.nb > 8) { // fingers: they close around things
