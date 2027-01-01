@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['app/**', '.github/workflows/build-app.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -39,3 +39,16 @@ jobs:
           name: last-ape-app-unsigned
           path: app/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+      - name: Keep the newest one in the branch app-build too
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/newest"
+          cp app/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/newest/last-ape-unsigned.apk"
+          cd "$RUNNER_TEMP/newest"
+          git init -q -b app-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "The newest app, not signed yet"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" app-build
