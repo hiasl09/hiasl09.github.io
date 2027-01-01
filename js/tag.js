@@ -17,7 +17,7 @@ export const TAG = {
   // everybody, each frame: did my hands touch somebody?
   touch(dt) {
     const G = this.G, me = this.me, mine = this.players.get(this.id); if (G.mode !== 'INFECTED' || G.ph !== 'run' || !mine?.inf || this.fly || this.scare) { this.lone = 0; return; } let near = null, nd = 1e9;
-    for (const q of this.players.values()) { if (q === mine || q.inf || !q.shown || !q.alive) continue; const h = q.h.p, d = h.distanceTo(me.head.p); if (d < nd) { nd = d; near = q; } if (d > 2.2 || this.now < (this.tagT || 0)) continue; let hit = false; for (let i = 0; i < 2 && !hit; i++) { const b = me.vr ? me.ball[i] : me.head.p, r = me.vr ? .27 : .95; hit = b.distanceTo(h) < r || Math.hypot(b.x - h.x, b.y - h.y + .34, b.z - h.z) < r + .04; } if (hit) { this.tagT = this.now + .5; this.ask('tag', { id: q.id }); me.buzz(0, .8, 120); me.buzz(1, .8, 120); } }
+    for (const q of this.players.values()) { if (q === mine || q.inf || !q.shown || !q.alive) continue; const h = q.h.p, d = h.distanceTo(me.head.p); if (d < nd) { nd = d; near = q; } if (d > 2.2 || this.now < (this.tagT || 0)) continue; let hit = false; for (let i = 0; i < 2 && !hit; i++) { const b = me.vr ? me.ball[i] : me.head.p, r = me.vr ? .32 : .95; hit = b.distanceTo(h) < r || Math.hypot(b.x - h.x, b.y - h.y + .34, b.z - h.z) < r + .04; } if (hit) { this.tagT = this.now + .5; this.ask('tag', { id: q.id }); me.buzz(0, .8, 120); me.buzz(1, .8, 120); } }
     this.lone = near && nd > 9 ? (this.lone || 0) + dt : 0; if (this.lone > 16) { this.lone = 0; const z = this.W.zones[this.W.zoneAt(...A3(near.h.p))]; this.say(`SOMEBODY IS IN\n${PLACES[this.place].names[z] || 'THE DARK'}`, 4); } // it smells them
   },
   // a bot that has turned goes after the nearest one
