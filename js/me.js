@@ -6,7 +6,7 @@ const V = () => new T.Vector3(), Q = () => new T.Quaternion(), UP = new T.Vector
 const NECK = .20; // your arms start this far under your eyes, and from there they are longer than your real ones
 export class Me {
   constructor(solid) { this.S = solid; this.L = new Loco(solid); this.yaw = 0; this.pitch = 0; this.vr = false; this.head = { p: V(), q: Q() }; this.hands = [0, 1].map(() => ({ p: V(), q: Q() })); this.ball = [V(), V()]; this.hv = [V(), V()]; this.grip = [0, 0]; this.trig = [0, 0]; this.btn = [[], []]; this.slap = [0, 0]; this.surf = [0, 0]; this.opt = { turn: 'SNAP', deg: 30, smooth: 110 }; this.gait = new Gait(); this.roomH = V(); this.roomQ = Q(); this.src = [null, null]; this.turned = [false, false]; this.turning = false; this.body = 0; this.want = null; this.climb = false; this.jumpHeld = 0; this.power(5, 5); }
-  power(arm, push) { this.arm = 1 + .08 * arm; this.mult = .95 + .07 * push; this.max = 5.2 + .6 * push; this.L.glide = 4.1 - .3 * push; } // 1 to 9 on the computer: how long your arms are, how hard a push is
+  power(arm, push) { this.arm = 1 + .08 * arm; this.mult = .95 + .07 * push; this.max = 5.2 + .6 * push; this.L.glide = 4.1 - .3 * push; } // how long the arms are, how hard a push is. The same for everybody, nobody can change it
   place(p, yaw) { this.want = { p: p.slice(), yaw }; if (!this.vr) { this.L.place([p[0], p[1] + TALL, p[2]]); this.yaw = yaw; this.pitch = 0; this.want = null; this.gait.first = true; } }
   stop() { this.L.vel = [0, 0, 0]; }
   setTurn(a) { const h = v.copy(this.roomH).applyAxisAngle(UP, this.yaw), x = h.x, z = h.z; this.yaw += a; h.copy(this.roomH).applyAxisAngle(UP, this.yaw); this.L.pos[0] += x - h.x; this.L.pos[2] += z - h.z; }
