@@ -1,6 +1,6 @@
 // What the monsters want. Runs on the host only.
 const D = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), R = (a, b) => a + Math.random() * (b - a);
-export const SPEC = { stretch: { eye: 2.3, walk: 1.35, run: 4.35, reach: 1.15, tall: 3.2, fov: 1.25, far: 24 }, doc: { eye: 1.8, walk: 1.45, run: 1.95, reach: 1.15, tall: 2.5, fov: 1.0, far: 14 }, grub: { eye: 1.7, walk: 1.5, run: 3.15, reach: 1.15, tall: 2.35, fov: 3.2, far: 34 }, skitter: { eye: .3, walk: 1.2, run: 2.7, reach: .62, tall: 1.2, fov: 3, far: 12 }, mimi: { eye: 1.55, walk: 4.2, run: 4.6, reach: .95, tall: 2.3, fov: 3.2, far: 26 } };
+export const SPEC = { stretch: { eye: 2.3, walk: 1.35, run: 4.35, reach: 1.15, tall: 3.2, fov: 1.25, far: 24 }, doc: { eye: 1.8, walk: 1.45, run: 1.95, reach: 1.15, tall: 2.5, fov: 1.0, far: 14 }, grub: { eye: 1.7, walk: 1.5, run: 3.15, reach: 1.15, tall: 2.35, fov: 3.2, far: 34 }, jack: { eye: 1.7, walk: 0, run: 0, reach: 3.5, tall: 3.1, fov: 3, far: 6 }, skitter: { eye: .3, walk: 1.2, run: 2.7, reach: .62, tall: 1.2, fov: 3, far: 12 }, mimi: { eye: 1.55, walk: 4.2, run: 4.6, reach: .95, tall: 2.3, fov: 3.2, far: 26 } };
 export class Monster {
   constructor(kind, nav, solid, cell) { this.kind = kind; this.S = SPEC[kind]; this.nav = nav; this.solid = solid; this.p = nav.pos(cell); this.yaw = R(-3, 3); this.path = []; this.state = 'roam'; this.t = 0; this.wait = R(0, 2); this.ph = 0; this.run = 0; this.v = 0; this.near = 0; this.target = null; this.last = null; this.pose = 0; this.think = R(0, .2); this.look = null; this.cool = 0; this.anger = 0; this.seenFor = 0; this.ev = []; this.home = null; this.heard = null; this.stuck = 0; }
   sees(pl, wide) { const S = this.S, h = pl.head, dx = h[0] - this.p[0], dz = h[2] - this.p[2], d = Math.hypot(dx, dz); if (d > S.far || Math.abs(h[1] - this.p[1]) > 5) return false; const a = Math.abs(wrap(Math.atan2(-dx, -dz) - this.yaw)); if (d > 3 && a > (wide ? 2.4 : S.fov)) return false; if (d <= 3 && a > 2.2 && !wide) return false; return this.solid.see(this.p[0], this.p[1] + S.eye, this.p[2], h[0], h[1], h[2]); }
@@ -53,6 +53,24 @@ export class Grub {
     this.p[1] = N.ground(this.p[0], this.p[1], this.p[2]); const c = N.cell(this.p[0], this.p[1], this.p[2]); if (c >= 0 && N.F[c] && Math.abs(N.H[c] / 100 - this.p[1]) > .6) this.p[1] = N.H[c] / 100; this.v += (went / dt - this.v) * Math.min(1, dt * 8); this.ph = (this.ph + went / 1.4) % 1;
     if (this.cool <= 0 && this.target && this.target.soft && this.lostT === 0 && this.state === 'chase' && D(this.target.head, this.p) < .95 && this.soft(this.p[0], this.p[2])) { this.pose = 1; this.bt = 0; this.ev.push(['snd', this.p.slice(), 'quake', 1]); }
     return null;
+  }
+}
+// sits in one of the boxes at the fair. Somebody comes near: the music box plays. When the tune is over he jumps out and gets whoever is still there.
+// The tune never starts over: when everybody leaves it stops, and next time it goes on from there
+export const TUNE = 7.8;
+export class Jack {
+  constructor(boxes, solid, others = []) { this.kind = 'jack'; this.S = SPEC.jack; this.B = boxes; this.solid = solid; this.ev = []; this.v = 0; this.ph = 0; this.st = 0; this.run = 0; this.near = 0; this.pose = 0; this.anger = 0; this.state = 'roam'; this.cool = 4; this.bt = 0; this.tu = 0; this.lone = 0; this.idle = 0; this.full = 0; this.b = -1; this.p = [0, 0, 0]; this.yaw = 0; this.move([], others); }
+  // another box: nobody is right beside it, and mostly it is the next one on somebody's way
+  move(prey, others = []) { const L = []; this.B.forEach((b, i) => { if (i === this.b || others.some(m => m !== this && m.kind === 'jack' && m.b === i)) return; let d = 99; for (const p of prey) d = Math.min(d, D(p.head, [b[0], 0, b[1]])); if (d > 6.2) L.push([d, i]); }); if (!L.length) return; L.sort((a, b) => a[0] - b[0]); const i = prey.length && Math.random() < .7 + .25 * Math.min(1, this.anger) ? L[0][1] : L[Math.random() * L.length | 0][1], b = this.B[i]; this.b = i; this.p = [b[0], 0, b[1]]; this.yaw = b[2] * Math.PI / 180; this.idle = R(-3, 2); }
+  // pose: 0 quiet, 1 the tune plays (run: how far), 2 out (run: how far out), 3 goes back in. near: how angry, the tune is faster then
+  step(dt, now, players, noises, others) {
+    const S = this.S, A = Math.min(1, this.anger), P = this.p; this.cool = Math.max(0, this.cool - dt); this.full = Math.max(0, this.full - dt); const prey = players.filter(p => p.free && !(p.bot && this.full > 0)); let best = 99, who = null; for (const p of prey) { const d = D(p.head, P) + Math.max(0, p.head[1] - S.tall) * 2; if (d < best) { best = d; who = p; } } this.close = best; this.near = A;
+    if (this.stun > 0) { this.stun -= dt; if (this.pose === 2) this.bt = Math.max(this.bt, 2.2); return null; }
+    if (!this.pose) { this.run = 0; this.idle += dt; if (who && this.cool <= 0 && best < 5 + .6 * A) { this.pose = 1; this.lone = 0; this.state = 'look'; this.run = this.tu / TUNE; } else if (this.idle > 11 - 5 * A && best > 8) this.move(prey, others); return null; }
+    if (this.pose === 1) { this.tu += dt * (1.15 + .3 * A); this.run = Math.min(1, this.tu / TUNE); this.lone = best > 6.6 ? this.lone + dt : 0; if (this.lone > .7) { this.pose = 0; this.run = 0; this.cool = 1.5; this.state = 'roam'; if (Math.random() < .6) this.move(prey, others); return null; } if (this.tu >= TUNE) { this.pose = 2; this.tu = 0; this.bt = 0; this.run = 0; this.got = false; this.state = 'chase'; if (who) this.yaw = Math.atan2(-(who.head[0] - P[0]), -(who.head[2] - P[2])); this.ev.push(['snd', [P[0], 1.4, P[2]], 'pop', 1]); } return null; }
+    this.bt += dt; const b = this.bt;
+    if (this.pose === 2) { this.run = Math.min(1, b / .13); if (who && best < 7) this.yaw += wrap(Math.atan2(-(who.head[0] - P[0]), -(who.head[2] - P[2])) - this.yaw) * Math.min(1, dt * 7); if (!this.got && b > .07 && b < 1.4) for (const p of prey) { const y = p.head[1] - P[1]; if (D(p.head, P) < (b < .5 ? S.reach : 1.7) && y > -.5 && y < S.tall && this.solid.see(P[0], P[1] + 1.5, P[2], ...p.head)) { this.got = true; if (p.bot) this.full = R(20, 40); return p.id; } } if (b > 2.7) { this.pose = 3; this.bt = 0; } return null; }
+    this.run = Math.max(0, 1 - b / .5); if (b > .55) { this.pose = 0; this.run = 0; this.state = 'roam'; this.cool = 6 - 3 * A; this.move(prey, others); } return null;
   }
 }
 // lives in the vents. Hates light: turns back when a lamp points at it, comes when you look away

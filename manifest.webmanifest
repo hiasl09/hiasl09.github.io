@@ -2,7 +2,7 @@
   "id": "/last-ape",
   "name": "Last Ape",
   "short_name": "Last Ape",
-  "description": "VR horror for Meta Quest. Swing through a dark lab and a foggy forest with your hands, find the batteries, reach the lift and do not get caught.",
+  "description": "VR horror for Meta Quest. Swing through a dark lab, a foggy forest and a dead funfair with your hands, find the batteries, reach the lift and do not get caught.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./index.html?app=1",
