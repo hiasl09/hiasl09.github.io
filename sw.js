@@ -1,0 +1,9 @@
+// keeps the whole game on the headset, so it starts fast and works without internet
+const V = 'last-ape-8d9c00b2f862', FILES = ["index.html", "LICENSES.txt", "manifest.webmanifest", "assets/ape.json", "assets/ape.png", "assets/doc.json", "assets/doc.png", "assets/font.woff2", "assets/grub.json", "assets/grub.png", "assets/lightE.jpg", "assets/lightM.jpg", "assets/logo.png", "assets/map.json", "assets/mimi.json", "assets/mimi.png", "assets/nav.json", "assets/props.json", "assets/props.png", "assets/skitter.json", "assets/skitter.png", "assets/sounds.json", "assets/stickers.png", "assets/stretch.json", "assets/stretch.png", "assets/woods.json", "assets/woodsE.jpg", "assets/woodsM.jpg", "assets/woodsnav.json", "assets/world.png", "js/ai.js", "js/den.js", "js/gait.js", "js/game.js", "js/loco.js", "js/look.js", "js/main.js", "js/me.js", "js/monsters.js", "js/nav.js", "js/net.js", "js/phys.js", "js/rig.js", "js/sound.js", "js/three.core.js", "js/three.module.js", "js/voice.js", "js/world.js", "icons/icon-192.png", "icons/icon-512.png"];
+self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('last-ape-') && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  const home = e.request.mode === 'navigate' && /\/(index\.html)?$/.test(u.pathname);
+  e.respondWith(caches.open(V).then(c => c.match(home ? 'index.html' : e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
+});

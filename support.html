@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Last Ape: help</title><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="page.css"></head>
+<body><main>
+<h1>Help with Last Ape</h1>
+<h2>How to play</h2>
+<ol><li>Move by pushing off the ground with your hands. There is no walking stick.</li><li>Climb by pressing both hands against walls, bars or shelves.</li><li>Squeeze the grip button near a battery to hold it. Bring it to the generator.</li><li>When the generator has all its batteries, everybody runs to the lift.</li><li>Vents are too small for the big monsters.</li></ol>
+<h2>Playing with friends</h2>
+<p>Walk to the computer in the den, press ROOM, type any code and press ENTER. Friends who type the same code land in the same room. Up to 30 apes fit in.</p>
+<h2>Somebody is being mean</h2>
+<p>Press PLAYERS on the computer, pick the ape, then press M to mute or B to block. Blocked players stay hidden and silent, and they cannot join rooms that you open. To report somebody to Meta, press the Meta button on your controller and choose Report.</p>
+<p>You can also <a class="issue" data-title="Report a player" data-body="Room code:%0AName of the ape:%0AWhat happened, and when:" href="#contact">report a player to us</a>. Tell us the room code, the ape's name and what happened.</p>
+<h2>Stuck, or something is broken</h2>
+<p>Hold B or Y for two seconds to go back to the den. If that does not help, close the app and start it again. Your hats and settings are saved.</p>
+<p>Please <a class="issue" data-title="Bug" data-body="Which headset:%0AWhat happened:%0AWhat you did just before:" href="#contact">tell us about the bug</a>.</p>
+<h2 id="contact">Contact</h2>
+<p id="how">Write to us through the support address on the game's page in the Meta Horizon Store.</p>
+<p><a href="privacy.html">Privacy policy</a></p>
+</main>
+<script>
+const h = location.hostname, m = h.match(/^([a-z0-9-]+)\.github\.io$/i);
+if (m) { const base = `https://github.com/${m[1]}/${h}/issues/new`; for (const a of document.querySelectorAll('.issue')) a.href = `${base}?title=${encodeURIComponent(a.dataset.title)}&body=${a.dataset.body}`; document.getElementById('how').innerHTML = `Write to us <a href="${base}">on GitHub</a>, or through the support address on the game's page in the Meta Horizon Store.`; }
+</script></body></html>

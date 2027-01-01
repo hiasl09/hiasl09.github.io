@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.lastapevr.game",
+      "sha256_cert_fingerprints": [
+        "54:BA:31:60:2A:35:D0:86:14:95:BC:D7:0F:9A:6D:FB:BF:37:E7:3D:3E:26:75:47:61:36:5C:53:05:9C:BC:A9"
+      ]
+    }
+  }
+]

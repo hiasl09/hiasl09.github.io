@@ -1,0 +1,15 @@
+name = "last-ape-rooms"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+[vars]
+# who may use this server, separated by commas. Empty: everybody
+ORIGINS = ""
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Rooms"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Rooms"]
