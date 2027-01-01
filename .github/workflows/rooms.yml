@@ -1,0 +1,18 @@
+# opens the real website in two browsers and lets them meet in a room, over the public message servers
+name: Do rooms work
+on:
+  push:
+    branches: [room-test]
+permissions:
+  contents: read
+jobs:
+  meet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm i playwright@1 && npx playwright install --with-deps chromium
+      - run: node rooms.mjs
