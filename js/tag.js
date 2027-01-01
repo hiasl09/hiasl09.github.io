@@ -14,6 +14,10 @@ export const TAG = {
     const left = P.filter(p => !p.inf); if (left.length > (G.n > 2 ? 1 : 0)) return false; this.end((left.length ? left : P.filter(p => p.zero)).map(p => p.id)); return true;
   },
   infect(b, a) { if (b.inf) return; b.inf = true; if (a) { b.got++; a.tagT = this.now + .7; } b.tagT = this.now + 1.6; this.G.sick = true; this.letGo(b.id, A3(b.h.p)); if (b.bot) Object.assign(b.bot, { path: [], flee: 0, scare: null, wait: 0, rest: 1.6, prey: null }); this.dirty = true; this.tell('sick', { id: b.id, by: a?.id, p: A3(b.h.p), left: [...this.players.values()].filter(p => !p.inf).length }); },
+  // something flies: does it hit an ape that has turned? Then that one stands still for a moment
+  stunned(b) {
+    if (this.G.ph !== 'run' || this.players.get(b.from)?.inf) return false; for (const p of this.players.values()) { if (!p.inf || !p.shown || p.id === b.from || Math.hypot(b.p[0] - p.h.p.x, (b.p[1] - p.h.p.y + .18) * .75, b.p[2] - p.h.p.z) > .36) continue; const s = [1.1, 1.4, 2.8][b.k], x = b.k === 2; b.hitT = this.now + .6; p.tagT = this.now + s; if (p.bot) { p.bot.rest = s; p.bot.path = []; } this.tell('toy', { k: b.k, p: b.p.slice(), g: 1, h: 1, x }); this.tell('stun', { id: p.id, s }); if (x) b.s = 'gone'; else b.v = [b.v[0] * -.3, 1.2, b.v[2] * -.3]; b.m = ++this.tm; this.dirty = true; return true; } return false;
+  },
   // everybody, each frame: did my hands touch somebody?
   touch(dt) {
     const G = this.G, me = this.me, mine = this.players.get(this.id); if (G.mode !== 'INFECTED' || G.ph !== 'run' || !mine?.inf || this.fly || this.scare) { this.lone = 0; return; } let near = null, nd = 1e9;
