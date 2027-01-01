@@ -1,6 +1,6 @@
 // How everything is lit: baked emergency lamps + baked main lamps (when the power is back) + head lamps + fog
 import * as T from './three.module.js';
-export const NZ = 18, NL = 4;
+export const NZ = 18, NL = 4, GOB = [7.7, 1.02, 18.64]; // GOB: the middle of the mouth in the den's wall
 export const U = { uPow: { value: new Float32Array(NZ) }, uEm: { value: new Float32Array(NZ).fill(1) }, uLP: { value: Array.from({ length: NL }, () => new T.Vector3(0, -99, 0)) }, uLD: { value: Array.from({ length: NL }, () => new T.Vector3(0, 0, -1)) }, uLC: { value: Array.from({ length: NL }, () => new T.Vector3()) }, uLN: { value: NL }, uTime: { value: 0 }, uFog: { value: .0042 }, uAmb: { value: new T.Vector3(.010, .012, .016) }, uExp: { value: 1.55 }, uRed: { value: 0 }, uFogC: { value: new T.Vector3(0, 0, 0) }, uWat: { value: -99 } };
 export const LIGHT = /* glsl */`
 uniform vec3 uLP[${NL}], uLD[${NL}], uLC[${NL}]; uniform int uLN; uniform vec3 uAmb; uniform vec3 uFogC; uniform float uTime, uFog, uExp, uRed, uWat;

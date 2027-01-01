@@ -1,5 +1,5 @@
 // INFECTED: one ape turns. Whoever it touches turns too. The last one wins. The lights go out bit by bit
-import { PLACES } from './game.js';
+import { PLACES, STUN } from './game.js';
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 const A3 = v => [v.x, v.y, v.z];
 export const SICK = [.13, .018, .018]; // the fur of somebody who has turned
@@ -17,7 +17,7 @@ export const TAG = {
   infect(b, a) { if (b.inf) return; b.inf = true; if (a) { b.got++; a.tagT = this.now + .7; } b.tagT = this.now + 1.6; this.G.sick = true; this.letGo(b.id, A3(b.h.p)); if (b.bot) Object.assign(b.bot, { path: [], flee: 0, scare: null, wait: 0, rest: 1.6, prey: null }); this.dirty = true; this.tell('sick', { id: b.id, by: a?.id, p: A3(b.h.p), left: [...this.players.values()].filter(p => !p.inf).length }); },
   // something flies: does it hit an ape that has turned? Then that one stands still for a moment
   stunned(b) {
-    if (this.G.ph !== 'run' || this.players.get(b.from)?.inf) return false; for (const p of this.players.values()) { if (!p.inf || !p.shown || p.id === b.from || hyp(b.p[0] - p.h.p.x, (b.p[1] - p.h.p.y + .18) * .75, b.p[2] - p.h.p.z) > .36) continue; const s = [1.1, 1.4, 2.8][b.k], x = b.k === 2; b.hitT = this.now + .6; p.tagT = this.now + s; if (p.bot) { p.bot.rest = s; p.bot.path = []; } this.tell('toy', { k: b.k, p: b.p.slice(), g: 1, h: 1, x }); this.tell('stun', { id: p.id, s }); if (x) b.s = 'gone'; else b.v = [b.v[0] * -.3, 1.2, b.v[2] * -.3]; b.m = ++this.tm; this.dirty = true; return true; } return false;
+    if (this.G.ph !== 'run' || this.players.get(b.from)?.inf) return false; for (const p of this.players.values()) { if (!p.inf || !p.shown || p.id === b.from || hyp(b.p[0] - p.h.p.x, (b.p[1] - p.h.p.y + .18) * .75, b.p[2] - p.h.p.z) > .36) continue; const s = STUN[b.k], x = b.k === 2; b.hitT = this.now + .6; p.tagT = this.now + s; if (p.bot) { p.bot.rest = s; p.bot.path = []; } this.tell('toy', { k: b.k, p: b.p.slice(), g: 1, h: 1, x }); this.tell('stun', { id: p.id, s }); if (x) b.s = 'gone'; else b.v = [b.v[0] * -.3, 1.2, b.v[2] * -.3]; b.m = ++this.tm; this.dirty = true; return true; } return false;
   },
   // everybody, each frame: did my hands touch somebody?
   touch(dt) {

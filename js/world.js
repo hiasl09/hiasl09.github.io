@@ -1,5 +1,5 @@
 // The place: loads the map, draws it, makes it solid
-import * as T from './three.module.js'; import { water, U, LIGHT, PIXEL, mat, pic, NZ, sky } from './look.js'; import { Soup, Solid } from './phys.js';
+import * as T from './three.module.js'; import { water, U, LIGHT, PIXEL, mat, pic, NZ, sky, GOB } from './look.js'; import { Soup, Solid } from './phys.js';
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 const un = (s, K) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return new K(a.buffer); };
 export const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('picture ' + src)); i.src = src; });
@@ -23,6 +23,9 @@ export async function loadWorld(base, tick = () => {}, name = 'map', old = null)
   const fs = /* glsl */`precision highp float; precision highp sampler2DArray; ${LIGHT} ${PIXEL}
 uniform sampler2DArray tA; uniform sampler2D tS, tE, tM; uniform vec2 uSc; in vec3 vP, vN; in vec2 vUv, vL; flat in vec4 vI; out vec4 o;
 void main() {
+#ifdef HOLE
+  if (abs(vP.x - ${GOB[0].toFixed(3)}) < .06) { vec2 h = abs(vec2(vP.z - ${GOB[2].toFixed(3)}, vP.y - ${GOB[1].toFixed(3)})) / vec2(.68, .53); if (pow(h.x, 2.35) + pow(h.y, 2.35) < 1.) discard; } // Gob has made himself a hole
+#endif
 #ifdef STICK
   vec4 t = texture(tS, vUv); if (t.a < .05) discard;
 #else
@@ -37,10 +40,10 @@ void main() {
 #endif
   ); }`;
   const un0 = { tA: { value: tA }, tS: { value: tS }, tE: { value: tE }, tM: { value: tM }, uLo: { value: lo }, uSz: { value: sz }, uSc: { value: new T.Vector2(J.scale[0], J.scale[1]) } };
-  const M = mat({ vertexShader: vs, fragmentShader: fs, uniforms: un0 }), MS = mat({ vertexShader: vs, fragmentShader: fs, uniforms: un0, defines: { STICK: 1 }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const M = mat({ vertexShader: vs, fragmentShader: fs, uniforms: un0 }), MH = mat({ vertexShader: vs, fragmentShader: fs, uniforms: un0, defines: { HOLE: 1 } }), MS = mat({ vertexShader: vs, fragmentShader: fs, uniforms: un0, defines: { STICK: 1 }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   const group = new T.Group(), zoneMesh = []; const R = J.rooms;
   const part = (a, c, m) => { const g = new T.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.setIndex(index); g.setDrawRange(a * 6, c * 6); const q = new T.Mesh(g, m), bb = new T.Box3(), b = [65535, 65535, 65535, 0, 0, 0]; for (let i = a * 4; i < (a + c) * 4; i++) for (let k = 0; k < 3; k++) { const v = pos[i * 3 + k]; if (v < b[k]) b[k] = v; if (v > b[k + 3]) b[k + 3] = v; } bb.min.set(b[0], b[1], b[2]).multiplyScalar(1 / 65535).multiply(sz).add(lo); bb.max.set(b[3], b[4], b[5]).multiplyScalar(1 / 65535).multiply(sz).add(lo); g.boundingBox = bb; g.boundingSphere = bb.getBoundingSphere(new T.Sphere()); q.matrixAutoUpdate = false; group.add(q); return q; };
-  for (const [vis, st, z, a, c] of J.groups) if (!vis) { const q = part(a, c, st ? MS : M); q.renderOrder = st ? 5 : 0; q.userData.zone = z; zoneMesh.push(q); }
+  for (const [vis, st, z, a, c] of J.groups) if (!vis) { const q = part(a, c, st ? MS : z ? M : MH); q.renderOrder = st ? 5 : 0; q.userData.zone = z; zoneMesh.push(q); }
   // solid triangles, a tree for every zone outside
   await breath(); const px = i => [lo.x + pos[i * 3] / 65535 * sz.x, lo.y + pos[i * 3 + 1] / 65535 * sz.y, lo.z + pos[i * 3 + 2] / 65535 * sz.z], area = (a, b, c) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; return hyp(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); }, by = new Map(); for (let i = 0; i < n; i++) if (snd[i] & 8) { const z = lab ? 0 : zone[i]; if (!by.has(z)) by.set(z, []); by.get(z).push(i); }
   const solid = new Solid(); for (const L of by.values()) { await breath(); const P = [], F = []; for (const i of L) { const q = [0, 1, 2, 3].map(k => px(i * 4 + k)); for (const [a, b, c] of [[0, 1, 2], [0, 2, 3]]) if (area(q[a], q[b], q[c]) > 1e-6) { P.push(...q[a], ...q[b], ...q[c]); F.push(snd[i] & 7); } } solid.add(new Soup(new Float32Array(P), new Uint8Array(F))); }
