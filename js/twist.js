@@ -7,7 +7,7 @@ export const TWISTS = [{ n: '' },
   { n: 'FOG', t: 'THERE IS FOG TONIGHT\nSTAY CLOSE', fog: 6 },
   { n: 'BAD POWER', t: 'THE POWER IS BAD TONIGHT', dark: 1 },
   { n: 'COMPANY', t: 'THEY BROUGHT A FRIEND TONIGHT', more: 1 }];
-const FOR = { ESCAPE: [1, 2, 3, 4, 5, 6, 7], 'FEED GOB': [1, 2, 3, 4, 5, 6, 7], INFECTED: [1, 2, 3, 5], 'LAST APE': [1, 2, 3, 4, 5] };
+const FOR = { ESCAPE: [1, 2, 3, 4, 5, 6, 7], 'FEED GOB': [1, 2, 3, 4, 5, 6, 7], INFECTED: [1, 2, 3, 5], 'LAST APE': [1, 2, 3, 4, 5], MONSTER: [1, 2, 5] };
 export const TWIST = {
   tw_() { return TWISTS[this.G.tw | 0] || TWISTS[0]; },
   // the host draws one when a new round is set up
