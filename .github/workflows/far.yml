@@ -1,0 +1,30 @@
+# two machines at GitHub open the real website and try to meet in one room over the internet
+name: Two machines
+on:
+  push:
+    branches: [far-test]
+permissions:
+  contents: read
+jobs:
+  meet:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: host
+            os: ubuntu-latest
+          - role: guest
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm i playwright@1
+      - run: npx playwright install --with-deps chromium
+      - run: node far.mjs
+        env:
+          ROLE: ${{ matrix.role }}
+          RUN: ${{ github.run_id }}
