@@ -7,7 +7,7 @@ export const isFeed = G => G.mode === 'FEED GOB';
 export const FEED = {
   startFeed() {
     const G = this.G, P = [...this.players.values()], real = P.filter(p => !p.bot).length, bots = P.length - real, nt = G.night - 1, lv = Math.min(3, this.level + (nt > 0 ? 1 : 0) + (nt > 2 ? 1 : 0)); G.ph = 'run'; G.full = 300; G.t = G.full; G.open = true; G.need = G.got = 0; G.bats = []; G.ate = 0; G.out = G.done = 0; G.level = lv; this.mad = Math.min(1, nt * .13);
-    G.want = Math.round((6 + 5 * real ** .8 + bots * .8) * (1 + .2 * Math.min(nt, 8)) * [1, 1, 1.1, 1.2][this.level]); G.seed = 1 + Math.random() * 1e9 | 0; for (const p of P) { p.alive = true; p.lost = false; p.fed = 0; } this.makeFood(); this.mon = []; for (const k of PLACES[this.place].mon) this.spawn(k); if (lv > 1) this.spawn('stretch'); if (lv > 2) { this.spawn('mimi'); this.spawn(PLACES[this.place].more); } this.half = lv > 1; this.menu = null; this.lit = -1; this.dim = R(80, 130); this.dirty = true; this.tell('go', { mode: G.mode, want: G.want, night: G.night });
+    G.want = Math.round((6 + 5 * real ** .8 + bots * .8) * (1 + .2 * Math.min(nt, 8)) * [1, 1, 1.1, 1.2][this.level]); G.seed = 1 + Math.random() * 1e9 | 0; for (const p of P) { p.alive = true; p.lost = false; p.fed = 0; } this.makeFood(); this.mon = []; for (const k of PLACES[this.place].mon) this.spawn(k); if (lv > 1) this.spawn('stretch'); if (lv > 2) { this.spawn('mimi'); this.spawn(PLACES[this.place].more); } if (this.tw_().more) this.spawn(PLACES[this.place].more); this.half = lv > 1; this.menu = null; this.lit = -1; this.dim = this.tw_().dark ? R(12, 25) : R(80, 130); this.dirty = true; this.tell('go', { mode: G.mode, want: G.want, night: G.night });
   },
   // food: everybody works out the same places from one number
   makeFood() {
@@ -25,7 +25,7 @@ export const FEED = {
     }
     const k = Math.round(PLACES[this.place].pow.length * cl(G.t / G.full * 1.15 - .22)); if (k !== this.lit) { if (k < this.lit) this.tell('snd', { n: 'power', p: this.W.J.node.gen, g: .7, f: 12, r: .55 }); this.lit = k; this.power(); this.dirty = true; }
     for (const p of P) { if (p.bot || !p.alive || !p.shown && p.id !== this.id || p.id === this.id && (this.scare || this.fly) || (p.grace || 0) > this.now) continue; const h = p.h.p; if (h.x > GOB[0] - .44 && Math.abs(h.y - GOB[1]) < .36 && Math.abs(h.z - GOB[2]) < .46) { p.alive = false; this.ateIt(-1, p.id, 5); this.caught(p.id, { kind: 'gob', p: [GOB[0] - .5, 0, GOB[2]] }); } } // somebody puts his own head in
-    if (!this.half && G.ate > G.want * .5) { this.half = true; this.spawn('stretch'); } for (const m of this.mon) m.anger = Math.min(1.6, this.mad + .8 * (1 - G.t / G.full)); if ((this.dim -= dt) <= 0) { this.dim = R(80, 140); this.tell('dark', { s: R(4, 8) }); }
+    if (!this.half && G.ate > G.want * .5) { this.half = true; this.spawn('stretch'); } for (const m of this.mon) m.anger = Math.min(1.6, this.mad + .8 * (1 - G.t / G.full)); if ((this.dim -= dt) <= 0) { this.dim = this.tw_().dark ? R(22, 40) : R(80, 140); this.tell('dark', { s: R(4, 8) }); }
     if (!(G.done > 0) && !P.some(p => !p.bot && p.alive)) G.t = Math.min(G.t, 5); if (G.t <= 0 && !(G.done > 0)) { const L = P.filter(p => p.alive && (p.shown || p.bot) && this.isDen(A3(p.h.p))).sort((a, b) => a.h.p.distanceTo(MOUTH) - b.h.p.distanceTo(MOUTH)); this.menu = L.map(p => p.id); this.next = 1.5; this.lick = null; G.out = 2.4 + Math.min(12, L.length * .64); G.t = 99; this.lit = 0; this.power(); this.dirty = true; this.tell('gobout'); } return false;
   },
   // the host: does something come near his mouth?
@@ -53,7 +53,7 @@ export const FEED = {
   drawGob(c, i, dt, pose) { const q = this.gobView(dt); pose(c, i, 'gob', q); this.nav.lightV(v.set(GOB[0] - .7, 1.1, GOB[2]), 0, U.uPow.value, U.uEm.value, up); const m = this.gv.mad * (.5 + .5 * Math.sin(this.now * 7)); up[0] = up[0] * 1.15 + m * .35; up[1] *= 1 - m * .3; up[2] *= 1 - m * .3; FXG[0] = 1.15 + .5 * this.gv.mad; FXG[1] = .012; c.paint(i, ONE, up, FXG); },
   gobSounds(dt, den) { // what you hear of him
     const S = this.sound, g = this.gv, G = this.G, L = this.loops, on = isFeed(G) && G.ph === 'run', h = this.me.head.p; if (den && g.sleep > .6 && !on) { if (!L.snore || L.snore.dead) L.snore = S.play('gobsnore', { loop: true, p: MP, g: .55, ref: 1.3, thru: .4, real: true }); } else if (L.snore) { L.snore.stop(.4); L.snore = null; }
-    if (!on || G.out > 0 || G.done > 0) return; const last = G.t < 75, t0 = g.t0 ?? 999; g.t0 = G.t; for (const [s, w] of [[150, 'GOB IS VERY HUNGRY'], [75, 'GOB IS GETTING ANGRY'], [30, ''], [10, '']]) if (t0 > s && G.t <= s && t0 - G.t < 3) { const m = Math.max(0, G.want - G.ate); this.say(s < 75 && m <= 5 ? `GOB WANTS ${m} MORE, ${s} SECONDS\nSOMEBODY COULD JUMP IN` : s < 75 ? `GOB WANTS ${m} MORE\n${s} SECONDS` : w, 3.5); g.gr = 0; }
+    if (!on || G.out > 0 || G.done > 0) return; const last = G.t < 75, t0 = g.t0 ?? 999; g.t0 = G.t; for (let i = 0; i < 4; i++) { const s = WHEN[i], w = WORDS[i]; if (t0 > s && G.t <= s && t0 - G.t < 3) { const m = Math.max(0, G.want - G.ate); this.say(s < 75 && m <= 5 ? `GOB WANTS ${m} MORE, ${s} SECONDS\nSOMEBODY COULD JUMP IN` : s < 75 ? `GOB WANTS ${m} MORE\n${s} SECONDS` : w, 3.5); g.gr = 0; } }
     if ((g.gr = (g.gr ?? 6) - dt) <= 0) { g.gr = last ? R(5, 9) : R(11, 20); S.play('gobgrowl' + (Math.random() * 2 | 0), { p: MP, g: last ? 1.15 : .8, ref: den ? 2.6 : last ? 14 : 6, far: 200, thru: last ? .8 : .5, r: R(.9, 1.1) * (last ? .88 : 1) }); } // his belly: in the last minute you hear it everywhere
   },
   // nobody brings anything for a while: a hint
@@ -68,4 +68,4 @@ export const FEED = {
   botGrab(b) { const p = b.p; if (this.toys.some(q => q.s === 'held' && q.by === p.id)) return; for (const q of this.toys) if (q.k > 2 && q.s === 'free' && hyp(q.p[0] - b.pos[0], q.p[2] - b.pos[2]) < 1.3 && Math.abs(q.p[1] - b.pos[1]) < 1.3 && Math.random() < (b.goal === q.i ? .5 : .02)) { this.asked('tgrab', { b: q.i, h: 1 }, p.id); b.path = []; b.wait = 0; return; } },
   newGob() { const V = () => new T.Vector3(); this.gv = { open: .05, sleep: 1, mad: 0, chew: 0, spit: 0, grin: 0, loll: 0, lick: 4, tk: 0, tg: null, tt: 0, tp: V(), fp: V(), hd: V().set(GOB[0] - 2, 1.2, GOB[2]), wake: 0, peek: 0, q: { p: GOB, yaw: Math.PI / 2 } }; },
 };
-const FXG = [1.2, .012, 0, 0];
+const FXG = [1.2, .012, 0, 0], WHEN = [150, 75, 30, 10], WORDS = ['GOB IS VERY HUNGRY', 'GOB IS GETTING ANGRY', '', ''];
