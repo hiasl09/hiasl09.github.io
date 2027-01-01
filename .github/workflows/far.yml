@@ -14,6 +14,8 @@ jobs:
           - role: host
             os: ubuntu-latest
           - role: guest
+            os: ubuntu-latest
+          - role: windows
             os: windows-latest
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
