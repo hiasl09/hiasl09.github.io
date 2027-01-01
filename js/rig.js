@@ -17,9 +17,9 @@ function aim(q, dir, pole, back) { Y.copy(dir).negate(); Z.copy(pole).multiplySc
 export { aim };
 const bq = Q(), bp = V(), sh = V(), hp = V(), hq = Q(), po = V(), fw = V(), hh = V();
 // ape: head {p,q}, hands [{p,q},{p,q}] in the world; yaw of the body; k size
-export function poseApe(c, i, head, hands, yaw, k = 1, lean = 0) {
+export function poseApe(c, i, head, hands, yaw, k = 1, lean = -.46) { // the hips are behind and low, like an ape on its knuckles
   const B = 0, Hd = 1, uL = 2, fL = 3, hL = 4, uR = 5, fR = 6, hR = 7, R = c.R; setBone(c, i, Hd, hp.set(R[Hd][0], R[Hd][1], R[Hd][2]).multiplyScalar(k).applyQuaternion(head.q).add(head.p), head.q, new3(k, k, k)); // eyes at head.p
-  bq.setFromAxisAngle(UP, yaw); q3.setFromAxisAngle(X.set(1, 0, 0), lean); bq.multiply(q3); const neck = hh.set(0, -.10 * k, .02 * k).applyQuaternion(head.q).add(head.p); bp.set(R[B][0], R[B][1] + .10, R[B][2] - .02).multiplyScalar(k).applyQuaternion(bq).add(neck); setBone(c, i, B, bp, bq, new3(k, k, k));
+  bq.setFromAxisAngle(UP, yaw); q3.setFromAxisAngle(X.set(1, 0, 0), lean); bq.multiply(q3); const neck = hh.set(0, -.10 * k, .02 * k).applyQuaternion(head.q).add(head.p); bp.set(R[B][0], R[B][1] + .10, R[B][2] - .02).multiplyScalar(k).applyQuaternion(bq).add(neck); setBone(c, i, B, bp, bq, new3(k, k * .80, k));
   for (let s = 0; s < 2; s++) { const u = s ? uR : uL, f = s ? fR : fL, h = s ? hR : hL, r = R[u]; sh.set(r[0] - R[B][0], r[1] - R[B][1], r[2] - R[B][2]).multiplyScalar(k).applyQuaternion(bq).add(bp); po.set(s ? .7 : -.7, -.25, .9).applyQuaternion(bq); hq.copy(hands[s].q); limb(c, i, u, f, sh, hands[s].p, .30, .30, po, 1, k); setBone(c, i, h, hands[s].p, hq, new3(k, k, k));
     if (c.nb > 8) { // fingers: they close around things
       const K = s ? 10 : 8, N = K + 1, g = .14 + .86 * (hands[s].g || 0), sg = s ? -1 : 1, H = R[h], A = R[K], C = R[N]; fw.set(A[0] - H[0], A[1] - H[1], A[2] - H[2]).multiplyScalar(k).applyQuaternion(hq).add(hands[s].p); hq.multiply(q3.setFromAxisAngle(X.set(0, 0, 1), sg * g * 1.25)); setBone(c, i, K, fw, hq, new3(k, k, k)); hh.set(C[0] - A[0], C[1] - A[1], C[2] - A[2]).multiplyScalar(k).applyQuaternion(hq).add(fw); hq.multiply(q3.setFromAxisAngle(X.set(0, 0, 1), sg * g * 1.45)); setBone(c, i, N, hh, hq, new3(k, k, k)); }

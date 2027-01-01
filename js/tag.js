@@ -28,7 +28,7 @@ export const TAG = {
   // a bot that has turned goes after the nearest one
   hunt(b, go) {
     const N = this.nav; if (this.now > (b.skipT || 0)) b.skip = null; let t = null, td = 99; for (const q of this.players.values()) { if (q.inf || !q.alive || !q.shown || q.id === b.skip) continue; const h = q.h.p, d = hyp(h.x - b.pos[0], h.z - b.pos[2]) + Math.abs(h.y - .6 - b.pos[1]) * 1.5 - (q === b.prey ? 3 : 0); if (d < td) { td = d; t = q; } } if (t !== b.prey) { b.prey = t; b.under = this.now; }
-    if (!t) { if (!b.path.length) go(N.pos(N.random(2))); return; } const h = t.h.p, d = hyp(h.x - b.pos[0], h.z - b.pos[2]), up = h.y - .62 - b.pos[1]; if (!go([h.x, h.y - .6, h.z]) && !b.path.length) go(N.pos(N.random(2)));
+    if (!t) { if (!b.path.length) go(N.pos(N.random(2))); return; } const h = t.h.p, d = hyp(h.x - b.pos[0], h.z - b.pos[2]), up = h.y - .5 - b.pos[1]; if (!go([h.x, h.y - .6, h.z]) && !b.path.length) go(N.pos(N.random(2)));
     if (d < 1.7 && up > .45 && up < 2 && !(b.hopT > -1.5)) b.hopT = .75; /* it jumps at them */ if (!(d < 2.2 && up > .8)) b.under = this.now; else if (this.now - b.under > 7) { b.skip = t.id; b.skipT = this.now + 12; } // too high: somebody else first
   },
   sick() { if (this.sickF === this.now) return this.sickL; this.sickF = this.now; return this.sickL = [...this.players.values()].filter(p => p.inf).map(p => ({ kind: 'ape', p: [p.h.p.x, p.h.p.y - .6, p.h.p.z], state: 'chase', run: 0, pose: 0 })); },
