@@ -3,10 +3,10 @@
 import { hit } from './phys.js';
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], len = a => hyp(a[0], a[1], a[2]);
-export const HAND = .055, HEAD = .16, REACH = 1.7, TALL = .50; // hand ball, head ball, longest arm, head above ground
+export const HAND = .05, HEAD = .16, REACH = 1.5, TALL = .49; // hand ball, head ball, longest arm, head above ground: the sizes of the original, so that it feels like the games people know
 const FLOAT = .62; // in the water the eyes stay well above it
 export class Loco {
-  constructor(solid) { this.S = solid; this.pos = [0, 0, 0]; this.vel = [0, 0, 0]; this.last = [null, null]; this.was = [false, false]; this.lastHead = null; this.H = Array.from({ length: 9 }, () => [0, 0, 0]); this.hi = 0; this.avg = [0, 0, 0]; this.lastPos = [0, 0, 0]; this.mult = 1.3; this.max = 8.2; this.glide = 2.6; /* how quickly the ground stops you, m/s each second */ this.top = 6.9; this.limit = .35; this.ground = false; this.surf = [0, 0]; this.slap = [0, 0]; this.gravity = 9.8; this.frozen = false; this.boing = 0; this.sea = null; this.sub = 0; this.dir = [0, 0, -1]; this.hp = [null, null]; this.plunge = 0; this.stroke = [0, 0]; this.sw = [0, 0]; this.under = false; }
+  constructor(solid) { this.S = solid; this.pos = [0, 0, 0]; this.vel = [0, 0, 0]; this.last = [null, null]; this.was = [false, false]; this.lastHead = null; this.H = Array.from({ length: 9 }, () => [0, 0, 0]); this.hi = 0; this.avg = [0, 0, 0]; this.lastPos = [0, 0, 0]; this.mult = 1.25; this.max = 7.5; this.glide = 4; /* how quickly the ground stops you, m/s each second */ this.top = 6.9; this.limit = .35; this.ground = false; this.surf = [0, 0]; this.slap = [0, 0]; this.gravity = 9.8; this.frozen = false; this.boing = 0; this.sea = null; this.sub = 0; this.dir = [0, 0, -1]; this.hp = [null, null]; this.plunge = 0; this.stroke = [0, 0]; this.sw = [0, 0]; this.under = false; }
   place(p, head) { this.pos = p.slice(); this.lastPos = p.slice(); this.vel = [0, 0, 0]; this.last = [null, null]; this.was = [false, false]; this.lastHead = null; this.avg = [0, 0, 0]; this.hp = [null, null]; this.sub = 0; for (const h of this.H) h.fill(0); }
   cast(p, r, m, prec) { // one careful ball cast -> {p, n} or null
     const S = this.S, L = len(m); if (L < 1e-9) return null;
@@ -38,7 +38,7 @@ export class Loco {
       this.pos = add(this.pos, mv); this.lastHead = W(headL);
       for (let i = 0; i < 2; i++) { const cur = arm(i), d = sub(cur, this.last[i]), e = this.iter(this.last[i], HAND, d, P, !both); if (e) { this.last[i] = e; if (this.sea && (this.info & 7) === 5) continue; if (!c[i]) { this.surf[i] = this.info; if (!this.was[i]) this.slap[i] = Math.max(this.slap[i], len(d) / dt); } c[i] = true; flat[i] = this.ny > .8; } else this.last[i] = cur; }
       this.hi = (this.hi + 1) % this.H.length; const old = this.H[this.hi], v = mul(sub(this.pos, this.lastPos), 1 / dt); for (let a = 0; a < 3; a++) this.avg[a] += (v[a] - old[a]) / this.H.length; this.H[this.hi] = v;
-      const s = len(this.avg); if ((c[0] || c[1]) && s > this.limit) { this.vel = mul(this.avg, Math.min(this.mult, this.max / s)); const y = this.vel[1]; if (y > this.top) this.vel[1] = this.top; /* not higher than the places are made for */ else if (y > 0 && y < 3.2 && flat[0] && flat[1]) { const k = Math.max(0, (y - 1) / 2.2); this.vel[1] = y * k * k * (3 - 2 * k); } /* leaning on the floor is not a jump: the hands stay down and go on pushing */ }
+      const s = len(this.avg); if ((c[0] || c[1]) && s > this.limit) { this.vel = mul(this.avg, Math.min(this.mult, this.max / s)); const y = this.vel[1]; if (y > this.top) this.vel[1] = this.top; /* not higher than the places are made for */ }
       for (let i = 0; i < 2; i++) { const cur = arm(i); if (c[i] && len(sub(cur, this.last[i])) > 1) { const h = W(headL), d = sub(cur, h), l = len(d); if (!this.S.sweep(...h, ...d, Math.max(.01, l - HAND), HAND * P)) { this.last[i] = cur; c[i] = false; } } }
     } else { this.last = [arm(0), arm(1)]; this.lastHead = W(headL); }
     this.lastPos = this.pos.slice(); this.was = c; if (this.sea) this.swim(dt, headL, handsL, c); this.body(dt, headL);
